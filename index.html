@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Saint-Valentin 💘</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    body{
+      margin:0; min-height:100vh; display:grid; place-items:center;
+      background: radial-gradient(circle at top, #ffe6f0, #fff);
+    }
+    .card{
+      width:min(560px, 92vw);
+      background: rgba(255,255,255,.88);
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.10);
+      text-align:center;
+    }
+    h1{ margin:0 0 10px; font-size:26px; }
+    p{ margin:0 0 18px; opacity:.75; }
+
+    .stage{
+      position: relative;
+      height: 220px;
+      margin-top: 10px;
+      border-radius: 18px;
+      background: rgba(255, 182, 193, .18);
+      overflow: hidden;
+    }
+
+    .btn{
+      position:absolute;
+      border:0;
+      padding: 14px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      cursor:pointer;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      white-space: nowrap;
+      transition: transform .12s ease, filter .12s ease;
+      will-change: transform, left, top;
+    }
+
+    /* ✅ Positions initiales en CSS => toujours visibles */
+    #yes{
+      left: 22%;
+      top: 55%;
+      transform: translate(-50%, -50%) scale(1);
+      background:#ff2d55;
+      color:#fff;
+      box-shadow: 0 12px 25px rgba(255,45,85,.25);
+      z-index: 2;
+    }
+    #no{
+      left: 78%;
+      top: 55%;
+      transform: translate(-50%, -50%);
+      background:#111;
+      color:#fff;
+      box-shadow: 0 12px 25px rgba(0,0,0,.18);
+      z-index: 3;
+    }
+
+    /* ✅ Option 3: pulse sans toucher au transform */
+    @keyframes glowPulse {
+      0%   { box-shadow: 0 12px 25px rgba(255,45,85,.22); }
+      50%  { box-shadow: 0 16px 42px rgba(255,45,85,.42); }
+      100% { box-shadow: 0 12px 25px rgba(255,45,85,.22); }
+    }
+    #yes.glow { animation: glowPulse 1.1s infinite; }
+
+    .hearts{
+      font-size: 16px;
+      opacity: .9;
+      margin-top: 14px;
+    }
+    .final{
+      display:none;
+      margin-top: 14px;
+      font-size: 18px;
+      line-height: 1.45;
+    }
+    .final strong{ color:#ff2d55; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>💘 Veux-tu sortir avec moi pour la Saint-Valentin ?</h1>
+    <p>Promis, c’est une question très sérieuse.</p>
+
+    <div class="stage" id="stage">
+      <button class="btn" id="yes">Oui 😍</button>
+      <button class="btn" id="no">Non 🙃</button>
+    </div>
+
+    <div class="hearts" id="counter">Essais de “Non” : 0</div>
+
+    <div class="final" id="final">
+      <div>YESSSS 😭💘</div>
+      <div>J'ai hate de vous <strong>couvrir de bisous</strong> 🥂</div>
+    </div>
+  </div>
+
+  <script>
+    const stage   = document.getElementById("stage");
+    const yes     = document.getElementById("yes");
+    const no      = document.getElementById("no");
+    const counter = document.getElementById("counter");
+    const final   = document.getElementById("final");
+
+    let tries = 0;
+    let yesScale = 1;
+
+    yes.classList.add("glow"); // option 3
+
+    function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+
+    // Option 2 : Oui grossit fort
+    function growYes(){
+      yesScale = Math.min(yesScale + 0.35, 3.2);
+      // On conserve translate(-50%,-50%) et on ajoute scale
+      yes.style.transform = `translate(-50%, -50%) scale(${yesScale})`;
+    }
+
+    // Option 1 : Non fuit loin (en px)
+    function flee(clientX, clientY){
+      const s = stage.getBoundingClientRect();
+      const n = no.getBoundingClientRect();
+
+      // Current position of "Non" relative to stage (in px)
+      const left = no.offsetLeft; // px
+      const top  = no.offsetTop;
+
+      // Pointer relative to stage
+      const px = clientX - s.left;
+      const py = clientY - s.top;
+
+      // Center of button
+      const cx = left + n.width / 2;
+      const cy = top  + n.height / 2;
+
+      // Direction away from pointer
+      let dx = cx - px;
+      let dy = cy - py;
+      const len = Math.hypot(dx, dy) || 1;
+      dx /= len; dy /= len;
+
+      const step = 140; // fuite encore + loin
+
+      let nextLeft = left + dx * step;
+      let nextTop  = top  + dy * step;
+
+      // Keep inside stage
+      nextLeft = clamp(nextLeft, 10, s.width  - n.width  - 10);
+      nextTop  = clamp(nextTop,  10, s.height - n.height - 10);
+
+      // IMPORTANT: on enlève le translate du bouton "Non" après le 1er move
+      no.style.transform = "none";
+      no.style.left = `${Math.round(nextLeft)}px`;
+      no.style.top  = `${Math.round(nextTop)}px`;
+    }
+
+    function onTryNo(x, y){
+      tries++;
+      counter.textContent = `Essais de “Non” : ${tries}`;
+      growYes();
+      flee(x, y);
+    }
+
+    // Desktop
+    no.addEventListener("mouseenter", (e) => onTryNo(e.clientX, e.clientY));
+    no.addEventListener("mousemove",  (e) => onTryNo(e.clientX, e.clientY));
+
+    // Mobile
+    no.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      onTryNo(t.clientX, t.clientY);
+      e.preventDefault();
+    }, { passive:false });
+
+    yes.addEventListener("click", () => {
+      stage.style.opacity = .25;
+      yes.disabled = true;
+      no.disabled  = true;
+      final.style.display = "block";
+      yes.textContent = "Oui ✅";
+      yes.classList.remove("glow");
+    });
+  </script>
+</body>
+</html>
